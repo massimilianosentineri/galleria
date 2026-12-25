@@ -92,7 +92,7 @@ dialog{max-height:100dvh;height:100dvh;width:100vw;border-radius:0}dialog.p{heig
 @media(min-width:521px) and (max-width:1099px){.gal,.gal.sei{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* telefoni e tablet: la pagina è ferma e scorre solo il contenuto, così la barra in basso non si sposta mai */
-@media(max-width:820px),(pointer:coarse){html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;min-height:0;display:flex;flex-direction:column}#scorri{flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#scorri main{min-height:calc(100% + 1px);padding-bottom:40px}nav{order:1;flex:none;position:relative;inset:auto;touch-action:none}}
+@media(max-width:820px),(pointer:coarse){html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{position:relative;min-height:0;display:flex;flex-direction:column}#scorri{flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#scorri main{min-height:calc(100% + 1px);padding-bottom:40px}nav{order:1;flex:none;position:relative;inset:auto;touch-action:manipulation}}
 body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);-webkit-tap-highlight-color:transparent}.tab,.btn,.chip{-webkit-user-select:none;user-select:none}
 :root{--giu:env(safe-area-inset-bottom,0px)}
 @media(max-width:820px){nav{padding-bottom:max(0px,calc(var(--giu) - 16px))}nav .w{height:58px}.tab{height:52px}.sch{padding-bottom:env(safe-area-inset-bottom)}#toast{bottom:calc(96px + env(safe-area-inset-bottom))}}
@@ -188,13 +188,15 @@ for(let y=0;y<H;y++)for(let X=0;X<W;X++){const p=(y*W+X)*4;let a=f(X,y);if(carta
 const foglia=document.head.appendChild(document.createElement('style'));let tavola=mem('tavola');
 const colora=()=>{if(tavola)foglia.textContent=SEZ.map((s,i)=>'html[data-s='+s+']{--c:'+tavola.v[i][0]+';--t:'+tavola.v[i][1]+'}').join('')};colora();
 let armo='';async function armonia(){if(!D.disegni)return;const S=SEZ.map(scelta),k=S.map(s=>s.k).join();if(armo===k||tavola?.k===k)return;armo=k;try{const T=[];for(const s of S)T.push((await disegno(s)).t);tavola={k,v:abbina(T).map(coppia)};mem('tavola',tavola);colora()}catch(e){armo=''}}
-const arte=()=>{const i=$('.arte[data-r]');if(i&&!i.dataset.ok){i.dataset.ok=1;const s=scelta(i.dataset.r);disegno(s).catch(()=>s.k[0]==='#'?Promise.reject():disegno({k:'#'+i.dataset.r})).then(async o=>{o.b||=URL.createObjectURL(await(await fetch(o.u)).blob());if(!i.isConnected)return;i.style.aspectRatio=o.r;i.src=o.b;await i.decode().catch(()=>{});i.classList.remove('att')}).catch(()=>{})}armonia()};
+const arte=()=>{const i=$('.arte[data-r]');if(i&&!i.dataset.ok){i.dataset.ok=1;const s=scelta(i.dataset.r);disegno(s).catch(()=>s.k[0]==='#'?Promise.reject():disegno({k:'#'+i.dataset.r})).then(async o=>{o.b||=URL.createObjectURL(await(await fetch(o.u)).blob());if(!i.isConnected)return;i.style.aspectRatio=o.r;i.src=o.b;await pronta(i);i.classList.remove('att')}).catch(()=>{})}armonia()};
 /* chi scorre: il riquadro su telefoni e tablet, la pagina sul computer */
 const scorri=()=>{const e=$('#scorri');return getComputedStyle(e).overflowY==='auto'?e:document.scrollingElement};
 const occhio=root=>new IntersectionObserver((es,o)=>es.forEach(e=>{if(e.isIntersecting){o.unobserve(e.target);metti(e.target)}}),{root,rootMargin:'250px'}),ossP=occhio(null),ossR=occhio($('#scorri'));
 /* chiusa la tastiera, iPhone può lasciare la pagina spostata: la rimette a posto */
 document.addEventListener('focusout',()=>setTimeout(()=>{if(scorri().id&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))window.scrollTo(0,0)},120));
-let tr;async function metti(el){const id=el.dataset.img,u=await immagine(id);if(!u){delete el.dataset.ok;return}if(!el.isConnected)return;const i=new Image;i.decoding='async';i.alt=el.dataset.alt||'';i.src=u;try{await i.decode()}catch(e){if(!i.naturalWidth)return}if(!el.isConnected)return;
+/* immagine pronta; non resta mai in attesa se il telefono sospende la decodifica */
+const pronta=i=>Promise.race([i.decode().catch(()=>{}),new Promise(ok=>{const v=()=>setTimeout(ok,600);i.complete?v():(i.addEventListener('load',v),i.addEventListener('error',ok))})]);
+let tr;async function metti(el){const id=el.dataset.img,u=await immagine(id);if(!u){delete el.dataset.ok;return}if(!el.isConnected)return;const i=new Image;i.decoding='async';i.alt=el.dataset.alt||'';i.src=u;await pronta(i);if(!i.naturalWidth)return;if(!el.isConnected)return;
 const r=+(i.naturalWidth/i.naturalHeight).toFixed(3);if(R[id]!==r){R[id]=r;clearTimeout(tr);tr=setTimeout(()=>mem('ratio',R),800);el.closest('.card')?.style.setProperty('--r',r)}el.replaceChildren(i)}
 const guarda=()=>{arte();$$('[data-img]').forEach(e=>{if(!e.dataset.ok){e.dataset.ok=1;(scorri().id&&e.closest('#scorri')?ossR:ossP).observe(e)}})};
 const mini=q=>ell(q.Miniature)[0]||ell(q.Foto)[0];
@@ -320,7 +322,7 @@ const A={filtri(b){F.apri=!F.apri;$('.filtri').classList.toggle('on',F.apri);b.s
 /* già qui: torna in cima */
 if(s===sez&&disegnata===s&&pronti){scorri().scrollTo({top:0,behavior:'smooth'});return}
 /* prima risponde il pulsante, poi arriva la pagina; toccandone tante di fila si disegna solo l'ultima */
-sez=s;segna();const n=++giro;requestAnimationFrame(()=>setTimeout(()=>{if(n===giro)mostra()}))},riprova:()=>{errore='';mostra();carica()},apri:b=>{nuovoQ=false;scheda(D.quadri.find(q=>q.ID===b.dataset.id))},
+sez=s;segna();const n=++giro;setTimeout(()=>{if(n===giro)mostra()},16)},riprova:()=>{errore='';mostra();carica()},apri:b=>{nuovoQ=false;scheda(D.quadri.find(q=>q.ID===b.dataset.id))},
 nuovo(){const n=Math.max(0,...D.quadri.map(q=>parseInt(q.Numero)||0)),o=new Date;nuovoQ=true;scheda({...vuoto(),Numero:n?n+1:'',Mese:o.getMonth()+1,Anno:o.getFullYear()})},quaderno,
 speciale:b=>vai('quadri',{speciale:b.dataset.k}),anno:b=>vai('quadri',{anno:b.dataset.k}),sogg:b=>vai('quadri',{tags:[b.dataset.k]}),tecn:b=>vai('quadri',{tec:b.dataset.k}),
 tag(b){const k=b.dataset.k;F.tags=F.tags.includes(k)?F.tags.filter(x=>x!==k):[...F.tags,k];ris()},tutte(){F.tutte=!F.tutte;ris()},azzera(){F={...F0,vista:F.vista};fatto='';mostra(true)},vista(){F.vista=F.vista==='gal'?'lista':'gal';ris()},
@@ -341,6 +343,14 @@ if(t==='cerca')vai('quadri',{t:$('#cc').value});
 if(t==='tag'){const i=$('#nt'),n=ell(i.value.toLowerCase()),v=tagDi(Qa);n.slice().forEach(x=>ell(VOC.v[x]).forEach(p=>n.push(p)));i.value='';if(n.length){modifica(Qa,{Etichette:[...new Set([...v,...n])].join(', ')});tagS()}}
 if(t==='mat'){const o={ID:e.target.dataset.id};for(const[k,v]of new FormData(e.target))o[k]=v.trim();o.Colore=[o.Colore,o.esa.toLowerCase()==='#ffffff'?'':o.esa].filter(Boolean).join(' ');delete o.esa;for(const k of['Quantità','Scorta minima'])o[k]=num(o[k]);const m=D.materiali.find(x=>x.ID===o.ID);m?Object.assign(m,o):D.materiali.push(o);salva('materiali',[o]);dlg.close()}
 if(t==='quaderno'){const l=righeQ().filter(x=>!x.gia).map(({gia,...o})=>({...vuoto(),...o,Stato:'Da verificare'}));D.quadri.push(...l);salva('quadri',l).then(ok=>ok&&toast(l.length+(l.length===1?' quadro aggiunto.':' quadri aggiunti.')));dlg.close();vai('quadri',{})}});
+/* pulsanti in basso: rispondono al dito, senza aspettare il clic ricostruito dal telefono */
+{const n=$('nav');let g=null;n.addEventListener('touchstart',e=>{const t=e.touches[0];g=e.touches.length===1?{x:t.clientX,y:t.clientY,b:e.target.closest('.tab')}:null},{passive:true});
+n.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});n.addEventListener('touchcancel',()=>{g=null});
+n.addEventListener('touchend',e=>{const t=e.changedTouches[0],b=g?.b,v=b&&Math.hypot(t.clientX-g.x,t.clientY-g.y)<18;g=null;if(!v)return;if(e.cancelable)e.preventDefault();A.tab(b)})}
+/* dopo una rotazione: pagina di nuovo a posto e zone da toccare ricalcolate, senza perdere il punto di lettura */
+{let r=[];const assesta=()=>{const s=scorri();if(!s.id||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;window.scrollTo(0,0);if($('dialog[open]'))return;const y=s.scrollTop,b=$('nav');b.style.display='none';void b.offsetHeight;b.style.display='';void b.offsetHeight;s.scrollTop=y};
+const gira=()=>{r.forEach(clearTimeout);r=[250,900].map(t=>setTimeout(assesta,t))};let o=innerWidth>innerHeight;
+addEventListener('orientationchange',gira);addEventListener('resize',()=>{const k=innerWidth>innerHeight;if(k!==o){o=k;gira()}});addEventListener('pageshow',e=>{if(e.persisted)gira()})}
 $('#tabs').innerHTML=[['casa','Casa'],['quadri','Quadri'],['materiali','Materiali'],['numeri','Numeri']].map(([k,t])=>'<button class="tab" data-a="tab" data-k="'+k+'"><i></i>'+svg(k)+t+'</button>').join('');
 window.__prova={disegno,abbina,coppia,contr,leggiRiga,trova,riconosci,get D(){return D}};
 /* aperta dall'icona: la foto intera resta dentro l'app, senza barre del browser */
