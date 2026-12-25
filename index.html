@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it" data-s="casa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Galleria"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icona-180.png"><link rel="icon" type="image/png" href="icona-180.png">
+<html lang="it" data-s="casa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Galleria"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icona-180.png"><link rel="icon" type="image/png" href="icona-180.png">
 <title>Galleria Patrizia Macor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
 <style>
@@ -8,7 +8,7 @@
 :root{color-scheme:light;--ink:#23262b;--mute:#5d636b;--line:#e2e4e6;--paper:#fff;--d:Marcellus,Georgia,serif}
 html{--c:#2f6690;--t:#dfebf4;transition:--c .9s,--t .9s;height:100%;-webkit-text-size-adjust:100%}
 html[data-s=quadri]{--c:#ad2c5b;--t:#fae3ea}html[data-s=materiali]{--c:#4f6d26;--t:#e8f0d6}html[data-s=numeri]{--c:#0d6f6b;--t:#d9efec}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{overflow-x:clip;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:var(--d);font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
 h1{font-size:clamp(36px,5.4vw,60px)}h2{font-size:clamp(25px,3vw,32px)}h3{font-size:20px}p{margin:0}
@@ -44,10 +44,11 @@ main{padding-bottom:110px}
 .chip{min-height:38px;padding:0 14px;border-radius:19px 16px 20px 15px;background:var(--t);font-size:15px;display:inline-flex;align-items:center;gap:7px;transition:background .2s}
 .chip small{color:var(--mute);font-size:13px}.chip[aria-pressed=true]{background:var(--c);color:#fff}.chip[aria-pressed=true] small{color:#fff}
 .riga{display:flex;align-items:center;gap:12px;margin:22px 0 14px;flex-wrap:wrap}.riga p{margin-right:auto;font-weight:500}
-.gal{display:flex;flex-wrap:wrap;gap:30px 22px;align-items:flex-start}.gal::after{content:'';flex:999 0 0}
-.card{flex:calc(var(--r)*100) 1 calc(var(--r)*250px);max-width:calc(var(--r)*340px);text-align:left;display:block;animation:su .55s both;animation-delay:calc(var(--i)*35ms)}
+/* griglia regolare: si legge per righe, da sinistra a destra */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:30px 22px}.gal.sei{grid-template-columns:repeat(6,minmax(0,1fr))}
+.card{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;align-items:start;text-align:left;overflow-wrap:anywhere;animation:su .55s both;animation-delay:calc(var(--i)*35ms)}
 @keyframes su{from{opacity:0;transform:translateY(14px)}}
-.q{display:block;width:100%;aspect-ratio:var(--r);position:relative;overflow:hidden;background:var(--t);box-shadow:0 1px 2px #0002,0 10px 22px -12px #0005;transition:transform .35s,box-shadow .35s}
+.q{display:block;align-self:end;width:100%;aspect-ratio:var(--r);position:relative;overflow:hidden;background:var(--t);box-shadow:0 1px 2px #0002,0 10px 22px -12px #0005;transition:transform .35s,box-shadow .35s}
 .card:hover .q{transform:translateY(-5px);box-shadow:0 2px 3px #0002,0 20px 30px -14px #0006}
 .q img{width:100%;height:100%;object-fit:contain;animation:vela .6s both}@keyframes vela{from{opacity:0}}
 .q .v{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;font:400 38px var(--d);color:var(--c);padding:10px}.v small{font:500 14px Figtree,sans-serif}
@@ -56,7 +57,7 @@ main{padding-bottom:110px}
 .st{display:inline-flex;align-items:center;gap:6px;vertical-align:bottom}.st::before{content:'';width:9px;height:9px;border-radius:50%;border:2px solid #7a8087}
 .st[data-v=Disponibile]::before{background:#2c8a4b;border-color:#2c8a4b}.st[data-v=Venduto]::before{background:#b3261e;border-color:#b3261e}.st[data-v="Non disponibile"]::before{background:#7a8087}
 .lista{width:100%;border-collapse:collapse}.lista td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:middle}.lista tr{cursor:pointer}.lista tr:hover{background:var(--t)}
-.lista img,.lista .n{width:54px;height:54px;object-fit:cover;background:var(--t);display:block}.lista b{font:400 18px var(--d)}
+.lista img,.lista .n{width:54px;height:54px;object-fit:cover;background:var(--t);display:block}.lista b{font:400 18px/1.25 var(--d);overflow-wrap:anywhere}.lista button{text-align:left}
 .due{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px)}.sez{margin-top:52px}.sez>h2,.due h2{margin-bottom:16px}
 .fare{display:grid;gap:2px}.fare button{display:flex;gap:14px;align-items:baseline;text-align:left;padding:11px 0;border-bottom:1px solid var(--line)}.fare strong{font:400 28px/1 var(--d);color:var(--c);min-width:46px}
 .giorno{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:end;text-align:left;width:100%}.giorno img{max-height:360px;object-fit:contain;object-position:left bottom}
@@ -84,9 +85,11 @@ dialog::backdrop{background:#23262b99}dialog[open]{animation:su .35s both}
 nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-top:1px solid var(--line)}nav .w{height:66px;padding:0 6px;gap:0}nav b{display:none}.tab{flex:1;flex-direction:column;justify-content:center;gap:1px;height:58px;padding:0;font-size:13px}#stato{position:absolute;right:10px;top:-26px;background:#fff;border-radius:8px;padding:1px 8px}#stato:empty{display:none}
 .hero{grid-template-columns:minmax(0,1fr);padding-top:14px}.hero .arte{max-height:270px;order:-1}.hero.s{grid-template-columns:minmax(0,1fr) 112px;align-items:start}.hero.s .arte{max-height:130px;order:0}.hero.s .lead{font-size:16px;margin:8px 0 14px}
 .filtri{grid-template-columns:1fr 1fr;display:none}.filtri.on{display:grid}#bf{display:inline-flex!important;margin:12px 0}#ris>.chips:not(.tutte){flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:2px 16px 8px;scrollbar-width:none}#ris>.chips .chip{flex:none}.hero:not(.s){gap:6px}.due,.sch{grid-template-columns:minmax(0,1fr)}.kpi{grid-template-columns:1fr 1fr}.tempo{columns:1}
-.gal{gap:22px 14px}.card{flex-basis:calc(var(--r)*200px);max-width:min(100%,calc(var(--r)*300px))}.card b{font-size:17px}
+.gal,.gal.sei{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.card b{font-size:17px}
+.lista,.lista tbody{display:block}.lista tr{display:grid;grid-template-columns:66px auto minmax(0,1fr);align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.lista td{padding:0;border:0;width:auto!important}.lista td:first-child{grid-row:1/3}.lista td:nth-child(2){grid-area:1/2;align-self:start}.lista td:nth-child(2):not(:empty){padding-right:10px}.lista td:nth-child(3){grid-area:1/3;align-self:start}.lista td:nth-child(4){grid-area:2/3;font-size:14px;color:var(--mute);justify-self:end;text-align:right}.lista td:nth-child(7){grid-area:2/2/3/4;font-size:14px;color:var(--mute);justify-self:start}
 dialog{max-height:100dvh;height:100dvh;width:100vw;border-radius:0}dialog.p{height:auto;max-height:92dvh;margin-bottom:0}.fo .big{max-height:46dvh}.lista .hm{display:none}
 }
+@media(min-width:521px) and (max-width:1099px){.gal,.gal.sei{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);-webkit-tap-highlight-color:transparent}.tab,.btn,.chip{-webkit-user-select:none;user-select:none}
 @media(max-width:820px){nav{padding-bottom:env(safe-area-inset-bottom)}body{padding-bottom:env(safe-area-inset-bottom)}.sch{padding-bottom:env(safe-area-inset-bottom)}#toast{bottom:calc(96px + env(safe-area-inset-bottom))}}
@@ -117,7 +120,7 @@ const api=async(f,...a)=>{if(f==='risorsa')return(await(await fetch('risorse.jso
 const c=codice;if(!c){porta();throw new Error('codice')}const j=await(await fetch(API,{method:'POST',body:JSON.stringify({c,f,a})})).json();
 if(j.errore==='codice'&&c===codice){ricorda('');porta('Il codice non è più valido. Inserisci quello nuovo.')}if(j.errore)throw new Error(j.errore);return j.r};
 function porta(x=''){if($('#porta'))return;const p=document.createElement('div');p.id='porta';p.innerHTML='<form><img src="icona-180.png" alt=""><h1 style="font-size:32px">La galleria di Patrizia Macor</h1><label class="f">Codice di accesso<input class="in" name="c" autocomplete="off" autocapitalize="none" spellcheck="false" required></label><button class="btn">Entra</button><p role="alert">'+h(x)+'</p></form>';document.body.append(p);
-$('form',p).addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const b=$('button',p),m=$('[role=alert]',p),t=e.target.c.value,c=pulito(/[#&]c=([^&\s]+)/.exec(t)?.[1]||t);b.disabled=true;b.textContent='Controllo…';m.textContent='';try{const j=await(await fetch(API,{method:'POST',body:JSON.stringify({c,f:'leggi',a:[]})})).json();if(j.r){ricorda(c);p.remove();carica()}else m.textContent=j.errore==='codice'?'Codice non corretto. Ricontrollalo.':'Non riesco ad aprire l’archivio. Riprova tra poco.'}catch(x){m.textContent='Non c’è connessione. Riprova.'}b.disabled=false;b.textContent='Entra'})}
+$('form',p).addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const b=$('button',p),m=$('[role=alert]',p),t=e.target.c.value,c=pulito(/[#&]c=([^&\s]+)/.exec(t)?.[1]||t);b.disabled=true;b.textContent='Controllo…';m.textContent='';try{const j=await(await fetch(API,{method:'POST',body:JSON.stringify({c,f:'leggi',a:[]})})).json();if(j.r){ricorda(c);errore='';mostra();p.remove();carica()}else m.textContent=j.errore==='codice'?'Codice non corretto. Ricontrollalo.':'Non riesco ad aprire l’archivio. Riprova tra poco.'}catch(x){m.textContent='Non c’è connessione. Riprova.'}b.disabled=false;b.textContent='Entra'})}
 const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const STATI=['Disponibile','Venduto','Non disponibile','Da verificare'];
 const CAT=['Carta','Acquerelli','Acrilici','Pennelli','Tele e telai','Cornici','Medium e vernici','Altro'];
@@ -195,6 +198,9 @@ let ultimo=0;
 async function carica(){if(attesa||perse.length||dlg.open)return;ultimo=Date.now();try{stato(pronti?'':'Apro l’archivio…');const n=await api('leggi');if(attesa||perse.length||dlg.open)return;const c=JSON.stringify(n)!==JSON.stringify(D);D=n;errore='';pronti=true;mem('atelier',D);stato('');if(c&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))mostra(true)}catch(e){errore=pronti?'':'Non riesco ad aprire l’archivio. '+(e.message||'');stato(pronti?'Non in linea':'');if(!pronti)mostra(true)}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ultimo>8000)carica()});setInterval(()=>{if(!document.hidden)carica()},60000);
 
+/* niente zoom con le dita: ogni pagina è già a misura di schermo (Safari non segue l'indicazione nella pagina) */
+for(const t of['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+
 /* pagine */
 const VUOTA='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const hero=(s,t,p,x='',c='s')=>'<header class="hero '+c+'"><div><h1>'+t+'</h1><p class="lead">'+p+'</p>'+x+'</div><img class="arte att" data-r="'+s+'" style="aspect-ratio:'+(scelta(s).r||ARTE[s].r)+'" src="'+VUOTA+'" alt="'+h(scelta(s).alt)+', dipinto di Patrizia Macor"></header>';
@@ -206,7 +212,7 @@ return hero('casa','La galleria di Patrizia Macor',n?'Hai '+n+(n===1?' quadro':'
 +'<div class="due sez"><section>'+(q?'<h2>Il quadro di oggi</h2><button class="giorno" data-a="apri" data-id="'+h(q.ID)+'"><span data-img="'+h(mini(q))+'" data-alt="'+h(q.Titolo)+'"></span><span><b style="font:400 24px/1.15 var(--d)">'+h(q.Titolo||'Senza titolo')+'</b><br><span class="m" style="color:var(--mute)">'+h([q.Tecnica,mis(q),quando(q)].filter(Boolean).join(', '))+'</span></span></button>':'<h2>Il quadro di oggi</h2><p class="vuoto">Aggiungi una foto a un quadro per vederlo qui.</p>')+'</section>'
 +'<section><h2>Da completare</h2>'+(fare.length?'<div class="fare">'+fare.map(([k,t,c])=>'<button data-a="speciale" data-k="'+k+'"><strong>'+c+'</strong><span>'+(c===1?'quadro ':'quadri ')+t+'</span></button>').join('')+'</div>':'<p>Tutte le schede sono complete.</p>')
 +(poco.length?'<h2 style="margin-top:32px">Materiali in esaurimento</h2><div class="fare">'+poco.slice(0,5).map(m=>'<button data-a="mat" data-id="'+h(m.ID)+'"><strong>'+h(m['Quantità']||0)+'</strong><span>'+h(m.Nome)+'</span></button>').join('')+'</div>':'')+'</section></div>'
-+(r.length?'<section class="sez"><h2>Gli ultimi dipinti</h2><div class="gal">'+r.map(card).join('')+'</div></section>':'')},
++(r.length?'<section class="sez"><h2>Gli ultimi dipinti</h2><div class="gal sei">'+r.map(card).join('')+'</div></section>':'')},
 quadri(){const an=[...new Set(D.quadri.map(q=>q.Anno).filter(Boolean))].sort((a,b)=>b-a),te=conta(D.quadri.map(q=>q.Tecnica).filter(Boolean)),op=(v,l,s)=>'<option value="'+h(v)+'"'+(String(v)===String(s)?' selected':'')+'>'+h(l)+'</option>';
 return hero('quadri','I quadri','Cerca per numero, titolo, data o per quello che si vede nel dipinto.','<div class="az"><button class="btn" data-a="nuovo">Nuovo quadro</button><button class="btn l" data-a="quaderno">Copia dal quadernetto</button></div>')
 +'<label class="cerca">'+svg('cerca')+'<input id="cq" type="search" value="'+h(F.t)+'" placeholder="Cerca un quadro" aria-label="Cerca un quadro"></label><button class="btn l" id="bf" data-a="filtri" style="display:none" aria-expanded="'+!!F.apri+'">Filtri e ordine</button><div class="filtri'+(F.apri?' on':'')+'">'
