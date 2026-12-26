@@ -212,7 +212,7 @@ const mini=q=>ell(q.Miniature)[0]||ell(q.Foto)[0];
 async function salva(tipo,voci,senza){attesa++;stato('Salvo…');mem('atelier',D);try{await api('salva',tipo,voci);attesa--;if(!attesa)stato('Salvato');return true}catch(e){attesa--;stato('Non salvato');toast('Salvataggio non riuscito. Controlla la connessione e riprova.');perse.push([tipo,voci]);return false}}
 const perse=[];setInterval(async()=>{if(perse.length&&navigator.onLine){const p=perse.shift();await salva(...p)}},15000);
 let ultimo=0;
-async function carica(){if(attesa||perse.length||dlg.open)return;ultimo=Date.now();try{stato(pronti?'':'Apro l’archivio…');const n=await api('leggi');if(attesa||perse.length||dlg.open)return;const c=JSON.stringify(n)!==JSON.stringify(D);D=n;errore='';if(c||!pronti)mem('atelier',D);pronti=true;stato('');if(c&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))mostra(true)}catch(e){errore=pronti?'':'Non riesco ad aprire l’archivio. '+(e.message||'');stato(pronti?'Non in linea':'');if(!pronti)mostra(true)}}
+let letto=false;async function carica(){if(attesa||perse.length||dlg.open)return;ultimo=Date.now();try{stato(pronti?'':'Apro l’archivio…');const n=await api('leggi');if(attesa||perse.length||dlg.open)return;const c=JSON.stringify(n)!==JSON.stringify(D);D=n;letto=true;errore='';if(c||!pronti)mem('atelier',D);pronti=true;stato('');if(c&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))mostra(true)}catch(e){errore=pronti?'':'Non riesco ad aprire l’archivio. '+(e.message||'');stato(pronti?'Non in linea':'');if(!pronti)mostra(true)}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ultimo>8000)carica()});setInterval(()=>{if(!document.hidden)carica()},60000);
 
 /* niente zoom con le dita: ogni pagina è già a misura di schermo (Safari non segue l'indicazione nella pagina) */
@@ -328,7 +328,7 @@ const d=new Date(f.lastModified);if(f.lastModified&&ora-d>2592e5)return{y:d.getF
 async function abVista(f){const u=URL.createObjectURL(f);try{const i=new Image;i.src=u;await i.decode();const k=Math.min(1,900/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);
 const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),p=document.createElement('canvas');p.width=17;p.height=16;const y=p.getContext('2d',{willReadFrequently:true});y.imageSmoothingQuality='high';y.drawImage(c,0,0,17,16);const d=y.getImageData(0,0,17,16).data;let s='';for(let r=0;r<16;r++)for(let q=0;q<16;q+=4){let n=0;for(let j=0;j<4;j++){const z=(r*17+q+j)*4,g=o=>d[o]*3+d[o+1]*6+d[o+2];n=n*2+(g(z)>g(z+4)?1:0)}s+=n.toString(16)}c.width=0;return{b,s}}finally{URL.revokeObjectURL(u)}}
 const abDiff=(a,b)=>{let n=0;for(let i=0;i<a.length;i++)for(let x=parseInt(a[i],16)^parseInt(b[i],16);x;x&=x-1)n++;return n};
-const abGia=s=>(mem('abVisti')||[]).some(v=>abDiff(v.h,s)<=8&&(v.no||ell(D.quadri.find(q=>q.ID===v.q)?.Foto).includes(v.f)));
+const abGia=s=>[...CA.tutti].some(j=>!j.via&&abDiff(j.h,s)<=8)||(mem('abVisti')||[]).some(v=>abDiff(v.h,s)<=8&&(v.no||ell(D.quadri.find(q=>q.ID===v.q)?.Foto).includes(v.f)));
 const abRicorda=v=>mem('abVisti',[...(mem('abVisti')||[]),v]),abScorda=s=>mem('abVisti',(mem('abVisti')||[]).filter(v=>v.h!==s));
 
 /* significato dei titoli: vettori già calcolati, riconosciuti dall'impronta del titolo */
@@ -340,7 +340,7 @@ const abMese=q=>q.Anno?q.Anno*12+(+q.Mese||6):0;
 function abMesi(){const l=D.quadri.filter(q=>q.Anno&&parseFloat(q.Numero));return q=>{if(q.Anno)return abMese(q);const n=parseFloat(q.Numero);if(!n||!l.length)return 0;return abMese(l.reduce((a,b)=>Math.abs(parseFloat(b.Numero)-n)<Math.abs(parseFloat(a.Numero)-n)?b:a))}}
 const abScarto=d=>d>=-1&&d<=2?0:d<-1?-Math.min(4,.5*(-d-1)):-.45*Math.log(d-1);
 const abPunto=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
-async function abProposte(p){let T=null;if(p.v)try{T=await abTitoli()}catch(e){console.warn(e)}const M=abMesi(),l=[],presi=new Set(AB.foto.filter(x=>x.s==='fatta').map(x=>x.q)),W=Object.keys(VOC.v||{}).map(k=>parole(k).map(rad));
+async function abProposte(p){let T=null;if(p.v)try{T=await abTitoli()}catch(e){console.warn(e)}const M=abMesi(),l=[],presi=new Set(AB.foto.filter(x=>x.s==='fatta').map(x=>x.q).concat([...CA.tutti].filter(j=>!j.via).map(j=>j.id))),W=Object.keys(VOC.v||{}).map(k=>parole(k).map(rad));
 for(const q of D.quadri){if(q.ID!==p.era&&(ell(q.Foto).length||presi.has(q.ID)))continue;let s=0,noto=false;if(T){const S=[];for(const t of[q.Titolo,(/Nel quadernetto: (.*)$/m.exec(q.Note||'')||[])[1]]){const i=t?T.k[await abImpronta(t)]:null;if(i!=null)S.push(abPunto(p.v,T.E[i])-T.b[i])}
 /* titolo nuovo o corretto: usa le parole che conosce */
 if(!S.length&&AB.E){const w=parole(q.Titolo+' '+(q.Etichette||'')).map(rad);W.forEach((r,i)=>{if(r.length&&r.every(x=>w.includes(x)))S.push(abPunto(p.v,AB.E[i])-.02)})}
@@ -363,7 +363,7 @@ p.s='pronta'}}catch(e){console.warn(e);p.s='errore'}
 if(!AB.ora)await abProssima();else abConto()}AB.lavora=false;if(!AB.ora)abMostra()}
 const abConto=()=>{const e=$('#abn'),g=abGruppo();if(e&&AB.ora)e.textContent='Foto '+(g.indexOf(AB.ora)+1)+' di '+g.length};
 async function abProssima(p){AB.ora=null;p||=AB.foto.find(x=>x.s==='pronta');if(p){AB.ora=p;AB.t='';p.p=null;const r=await abProposte(p);if(AB.ora!==p)return;p.p=r;AB.sel=r.sicura?r.l[0]:'';AB.st=abStato(AB.sel)}abMostra()}
-const abStato=id=>abQ(id)?.Stato||'Da verificare';
+const abStato=id=>[...CA.tutti].filter(j=>j.id===id&&!j.via&&!j.sal).at(-1)?.st||abQ(id)?.Stato||'Da verificare';
 const abNome=q=>(q.Numero!==''&&q.Numero!=null?q.Numero+'. ':'')+(q.Titolo||'Senza titolo');
 function abLista(){const e=$('#abl'),p=AB.ora;if(!e||!p?.p)return;const l=AB.t?D.quadri.filter(q=>trova(q,AB.t)).sort((a,b)=>numero(a)-numero(b)).slice(0,12):p.p.l.map(abQ).filter(Boolean);
 $('#abt').textContent=AB.t?(l.length?'Tocca il quadro giusto':'Nessun quadro trovato'):p.p.doppia?'Sembra un’altra foto dello stesso quadro':p.p.sicura?'È questo?':'Potrebbe essere uno di questi';
@@ -379,39 +379,84 @@ const abPassa=(s,x={})=>{const p=AB.ora;if(!p?.p||p.s!=='pronta')return;p.s=s;AB
 const abAzioni={abscegli:()=>$('#fileA').click(),abcartella:()=>$('#dirA').click(),abapri(){AB.aperta=true;mostra()},abesci(){AB.aperta=false;mostra()},
 absel(b){AB.sel=b.dataset.id;AB.st=abStato(AB.sel);abScelto()},abst(b){AB.st=b.dataset.k;abScelto()},absalta:()=>abPassa('saltata'),
 abno(){const p=AB.ora;if(!p?.p||p.s!=='pronta')return;abRicorda({h:p.h,no:1});abPassa('no')},
-absi(){const p=AB.ora,q=abQ(AB.sel);if(!p?.p||!q||p.s!=='pronta')return;const prima={Stato:q.Stato||'Da verificare',Etichette:q.Etichette||''},j={p,id:q.ID,f:p.f,h:p.h,v:p.v,prog:0};p.q=q.ID;if(AB.st!==prima.Stato){q.Stato=AB.st;salva('quadri',[{ID:q.ID,Stato:AB.st}])}carMetti(j);abPassa('fatta',{j,prima})},
-abindietro(){const a=AB.storia.pop();if(!a)return;const p=a.p;p.s='pronta';abScorda(p.h);if(a.j){const j=a.j,q=abQ(j.id);p.q='';p.era=j.id;j.via=true;const k=CA.coda.indexOf(j);if(k>=0){CA.coda.splice(k,1);CA.tot--;carGiro()}else if(CA.ko.includes(j)){CA.ko.splice(CA.ko.indexOf(j),1);barra()}else if(j.foto)carTogli(j);
-if(q){const v={};if((q.Stato||'Da verificare')!==a.prima.Stato)v.Stato=a.prima.Stato;if(j.eti&&q.Etichette===j.eti)v.Etichette=a.prima.Etichette;if(Object.keys(v).length){Object.assign(q,v);salva('quadri',[{ID:q.ID,...v}])}}}
+absi(){const p=AB.ora,q=abQ(AB.sel);if(!p?.p||!q||p.s!=='pronta')return;const j={id:q.ID,f:p.f,h:p.h,st:AB.st,tag:p.v&&AB.E?etichetteDa(p.v,AB.E).join(', '):'',prima:{Stato:abStato(q.ID),Etichette:q.Etichette||''},prog:0};p.q=q.ID;carMetti(j);abPassa('fatta',{j})},
+abindietro(){const a=AB.storia.pop();if(!a)return;const p=a.p;p.s='pronta';abScorda(p.h);if(a.j){const j=a.j,q=abQ(j.id),k=CA.coda.indexOf(j),o=CA.ko.indexOf(j);p.q='';p.era=j.id;j.via=true;
+if(q&&j.sal)for(const x in j.sal)if(q[x]===j.sal[x])q[x]=j.prima[x];
+if(CA.attive.has(j))carSalva(j);else{if(k>=0){CA.coda.splice(k,1);CA.tot--}if(o>=0)CA.ko.splice(o,1);
+if(j.foto)carTogli(j);else if(j.noti){/* forse è arrivata: controlla e nel caso la toglie */CA.coda.push(j);CA.tot++}else carFine(j);carGiro();barra()}}
 abProssima(p)},
 abrivedi(){abGruppo().forEach(p=>{if(p.s==='saltata')p.s='pronta';if(p.s==='gia'){p.s='attesa';p.rivedi=true}});AB.storia=[];abProssima();abAnalizza()},
-cariprova(){CA.tot+=CA.ko.length;CA.coda.push(...CA.ko.splice(0));carGiro()}};
+cariprova(){CA.ko.forEach(j=>j.n=0);CA.tot+=CA.ko.length;CA.coda.push(...CA.ko.splice(0));carGiro()}};
 
-/* ===== caricamento in sottofondo, due foto alla volta ===== */
-const CA={coda:[],vive:new Set,attive:new Set,tot:0,fatte:0,ko:[],su:false,fila:Promise.resolve()};let sveglia=null,barT;
+/* ===== caricamento in sottofondo, due foto alla volta: prima tutte le foto, poi gli originali.
+   Ogni foto confermata resta anche sul telefono finché non è arrivata: se l'app si chiude, alla riapertura si riprende ===== */
+const CA={coda:[],vive:new Set,attive:new Set,tutti:new Set,tot:0,fatte:0,ko:[],su:false,fila:Promise.resolve()};let sveglia=null,barT;
 /* finché carica, lo schermo non si spegne da solo */
 const veglia=async()=>{try{if(CA.su&&!document.hidden&&(!sveglia||sveglia.released))sveglia=await navigator.wakeLock.request('screen')}catch(e){}};document.addEventListener('visibilitychange',veglia);
 addEventListener('beforeunload',e=>{if(CA.su){e.preventDefault();e.returnValue=''}});
-function carMetti(j){CA.coda.push(j);CA.tot++;carGiro()}
-function carGiro(){if(CA.coda.length&&!CA.su){CA.su=true;attesa++;veglia()}while(CA.attive.size<2){const k=CA.coda.findIndex(j=>!CA.vive.has(j.id));if(k<0)break;const[j]=CA.coda.splice(k,1);CA.attive.add(j);CA.vive.add(j.id);
-carUna(j).then(()=>{CA.fatte++},e=>{console.warn(e);if(j.via)CA.fatte++;else{CA.tot--;CA.ko.push(j)}}).finally(()=>{CA.attive.delete(j);CA.vive.delete(j.id);carGiro();if(!AB.aperta&&!dlg.open&&sez!=='numeri'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))mostra(true)})}
-if(CA.su&&!CA.attive.size&&!CA.coda.length){CA.su=false;attesa--;mem('atelier',D);if(!attesa&&!perse.length)stato('Salvato');try{sveglia?.release()}catch(e){}}barra()}
 const pausa=ms=>new Promise(r=>setTimeout(r,ms)),visibile=async()=>{while(document.hidden||!navigator.onLine){barra();await pausa(1000)}};
-async function carUna(j){const passo=x=>{j.prog=x;barra()};passo(.05);const q0=abQ(j.id);if(!q0)throw new Error('quadro');const prima=ell(q0.Foto).length,nome=((q0.Numero?q0.Numero+' ':'')+(q0.Titolo||'Senza titolo')).replace(/[\\/:*?"<>|]/g,'-').slice(0,80);
+
+/* memoria sul telefono: 'c' contiene i dati di ogni foto in attesa, 'f' il file (letto solo quando serve) */
+const SID=Date.now().toString(36)+Math.random().toString(36).slice(2,8);let nCoda=0;
+const cdb=new Promise(ok=>{try{const r=indexedDB.open('coda',1);r.onupgradeneeded=()=>{r.result.createObjectStore('c');r.result.createObjectStore('f')};r.onsuccess=()=>ok(r.result);r.onerror=r.onblocked=()=>ok(null)}catch(e){ok(null)}});
+let cFila=Promise.resolve();
+const cFai=(modo,f)=>cFila=cFila.then(async()=>{const d=await cdb;if(!d)return;return new Promise((si,no)=>{const t=d.transaction(['c','f'],modo),r=f(t.objectStore('c'),t.objectStore('f'));t.oncomplete=()=>si(r?.result);t.onerror=t.onabort=()=>no(t.error)})}).catch(e=>console.warn('coda',e));
+const carDati=({k,id,nome,tipo,h,st,tag,prima,noti,foto,grande,orig,sal,via,n})=>({s:SID,k,id,nome,tipo,h,st,tag,prima,noti,foto,grande,orig,sal,via,n});
+const carSalva=j=>{const d=carDati(j);return cFai('readwrite',c=>{c.put(d,d.k)})},carVia=j=>cFai('readwrite',(c,f)=>{c.delete(j.k);f.delete(j.k)});
+/* la pagina aperta tiene un blocco col suo nome: un'altra scheda non riprende le foto che sta già caricando questa */
+try{navigator.locks?.request('gal:'+SID,()=>new Promise(()=>{})).catch(()=>{})}catch(e){}
+async function carRiprendi(){for(let i=0;i<60&&!letto;i++)await pausa(250);while(!pronti||$('#porta')||!navigator.onLine)await pausa(1000);
+const prendi=async()=>{const vivi=navigator.locks?.query?(await navigator.locks.query()).held.map(x=>x.name):[],l=(await cFai('readonly',c=>c.getAll())||[]).filter(j=>j.s!==SID&&!vivi.includes('gal:'+j.s));for(const j of l)await carSalva(j);return l};
+let l=[];try{l=navigator.locks?await navigator.locks.request('gal',prendi):await prendi()}catch(e){console.warn(e)}if(!l.length)return;
+l.sort((a,b)=>a.k<b.k?-1:1);const n=l.filter(j=>!j.via&&!j.foto).length;
+/* se l'app si è chiusa più volte sulla stessa foto, non ci riprova da sola */
+for(const j of l){j.prog=j.foto?.6:0;CA.tutti.add(j);if((j.n||0)>2)CA.ko.push(j);else{CA.coda.push(j);CA.tot++}}
+if(n)toast(n===1?'Riprendo il caricamento di una foto rimasta in sospeso.':'Riprendo il caricamento di '+n+' foto rimaste in sospeso.');carGiro();if(!CA.su)barra()}
+
+function carMetti(j){j.k=SID+String(++nCoda).padStart(5,'0');j.nome=j.f.name;j.tipo=j.f.type||'image/jpeg';j.n=0;CA.tutti.add(j);CA.coda.push(j);CA.tot++;
+j.f.arrayBuffer().then(b=>{if(j.finita)return;const d=carDati(j);return cFai('readwrite',(c,f)=>{if(j.finita)return;c.put(d,d.k);f.put(b,d.k)})}).catch(e=>console.warn(e));carGiro()}
+const carFile=async j=>{if(!j.f){const b=await cFai('readonly',(c,f)=>f.get(j.k));if(!b)throw new Error('file');j.f=new File([b],j.nome||'foto.jpg',{type:j.tipo})}return j.f};
+const carFine=j=>{j.finita=true;CA.tutti.delete(j);return carVia(j)};
+function carGiro(){if(CA.coda.length&&!CA.su){CA.su=true;attesa++;veglia()}
+while(CA.attive.size<2){const libera=j=>!CA.vive.has(j.id);let k=CA.coda.findIndex(j=>!j.foto&&libera(j));if(k<0)k=CA.coda.findIndex(libera);if(k<0)break;const[j]=CA.coda.splice(k,1);CA.attive.add(j);CA.vive.add(j.id);
+carUna(j).then(async resta=>{if(resta&&!j.via){CA.coda.push(j);return}if(resta)await carTogli(j);CA.fatte++;if(!j.tenuta)await carFine(j)},async e=>{console.warn(e);if(e.message==='quadro'||e.message==='file'){CA.tot--;await carFine(j);toast(e.message==='quadro'?'Un quadro non c’è più: la sua foto non è stata caricata.':'Una foto in sospeso non è più sul telefono: va scelta di nuovo.')}else{CA.tot--;CA.ko.push(j)}})
+.finally(()=>{CA.attive.delete(j);CA.vive.delete(j.id);carGiro();if(!AB.aperta&&!dlg.open&&sez!=='numeri'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))mostra(true)})}
+if(CA.su&&!CA.attive.size&&!CA.coda.length){CA.su=false;attesa--;mem('atelier',D);if(!attesa&&!perse.length)stato('Salvato');try{sveglia?.release()}catch(e){}}barra()}
+/* ripete una richiesta che si può rifare senza danni */
+async function carInsisti(f){for(let n=0;;n++){await visibile();try{return await f(n)}catch(e){if(n>2||e.message==='Foto non trovata')throw e;await pausa(2500*(n+1))}}}
+
+/* un passo alla volta: foto e stato, poi (in un secondo giro) l'originale. Restituisce true se manca ancora l'originale */
+async function carUna(j){const passo=x=>{j.prog=x;barra()},metti=o=>{const q=abQ(j.id);if(q)Object.assign(q,o)};const q0=abQ(j.id);if(!q0)throw new Error('quadro');
+if(j.via&&!j.foto&&!j.noti)return;if(j.via&&j.foto){await carTogli(j);return}
+const nome=((q0.Numero?q0.Numero+' ':'')+(q0.Titolo||'Senza titolo')).replace(/[\\/:*?"<>|]/g,'-').slice(0,80);j.n=(j.n||0)+1;await carSalva(j);
+if(!j.foto){passo(.05);const f=await carFile(j);
 /* una riduzione alla volta, per non riempire la memoria del telefono */
-const[g,m,grande]=await(CA.fila=CA.fila.catch(()=>{}).then(()=>prepara(j.f)));passo(.2);let r;
-for(let n=0;!r;n++){await visibile();if(j.via)return;try{r=await api('caricaFoto',j.id,nome,g.split(',')[1],m.split(',')[1])}catch(e){if(n>2)throw e;await pausa(2500*(n+1));await visibile();
-/* la risposta può essersi persa dopo il salvataggio: controlla prima di riprovare, così la foto non si duplica */
-try{const s=(await api('leggi')).quadri.find(x=>x.ID===j.id);if(s&&ell(s.Foto).length>prima)r={Foto:s.Foto,Miniature:s.Miniature}}catch(x){}}}
-const metti=o=>{const q=abQ(j.id);if(q)Object.assign(q,o)};metti(r);j.foto=ell(r.Foto).at(-1);const mi=ell(r.Miniature).at(-1);IMG.set(mi,Promise.resolve(m));await apri;dbSet(mi,m);passo(.6);
-if(j.via)return carTogli(j);abRicorda({h:j.h,q:j.id,f:j.foto});
-if(grande)try{if(j.f.size>3e7)throw 0;const t=await inTesto(j.f);await visibile();metti(await api('caricaOriginale',j.id,j.foto,nome,t,j.f.type||'image/jpeg'))}catch(e){if(!j.via)toast('Una foto è salvata, ma ridotta a 2000 pixel: non sono riuscito a conservare l’originale.')}
-if(j.via)return carTogli(j);passo(.95);const q=abQ(j.id);if(q&&!tagDi(q).length&&j.v&&AB.E){const t=etichetteDa(j.v,AB.E);if(t.length){j.eti=q.Etichette=t.join(', ');await salva('quadri',[{ID:q.ID,Etichette:j.eti}])}}}
-async function carTogli(j){if(j.tolta)return;j.tolta=true;/* finché non è tolta, niente nuovi carichi sullo stesso quadro */const mio=!CA.vive.has(j.id);if(mio)CA.vive.add(j.id);try{const r=await api('togliFoto',j.id,j.foto),q=abQ(j.id);if(q)Object.assign(q,r);abScorda(j.h);mem('atelier',D)}catch(e){j.tolta=false;toast('Non sono riuscito a togliere la foto da un quadro. Puoi toglierla dalla sua scheda.')}if(mio){CA.vive.delete(j.id);carGiro()}}
+const[g,m,grande]=await(CA.fila=CA.fila.catch(()=>{}).then(()=>prepara(f)));passo(.2);if(j.via&&!j.noti)return;j.grande=grande;
+/* la foto può essere arrivata anche se la risposta si è persa: la riconosce dalla miniatura, così non si duplica */
+const cerca=async()=>{const s=(await api('leggi')).quadri.find(x=>x.ID===j.id);if(!s)return;const F=ell(s.Foto),M=ell(s.Miniature);for(let i=0;i<F.length;i++)if(!j.noti.includes(F[i])&&M[i]&&(await api('immagini',[M[i]]))[M[i]]===m)return{Foto:s.Foto,Miniature:s.Miniature,foto:F[i],mini:M[i]}};
+const r=await carInsisti(async n=>{if(j.noti){const x=await cerca();if(x||j.via)return x}if(j.via)return;if(!j.noti){j.noti=ell(abQ(j.id)?.Foto);await carSalva(j)}
+const x=await api('caricaFoto',j.id,nome,g.split(',')[1],m.split(',')[1]);return{...x,foto:ell(x.Foto).at(-1),mini:ell(x.Miniature).at(-1)}});
+if(!r)return;j.foto=r.foto;j.n=0;metti({Foto:r.Foto,Miniature:r.Miniature});await carSalva(j);IMG.set(r.mini,Promise.resolve(m));await apri;dbSet(r.mini,m);passo(.5);
+if(j.via){await carTogli(j);return}abRicorda({h:j.h,q:j.id,f:j.foto})}
+/* lo stato si scrive solo adesso che la foto c'è */
+if(!j.sal){const q=abQ(j.id)||{},v={};if(j.st!==j.prima.Stato&&(q.Stato||'Da verificare')===j.prima.Stato)v.Stato=j.st;if(j.tag&&!tagDi(q).length)v.Etichette=j.tag;
+if(Object.keys(v).length)await carInsisti(()=>api('salva','quadri',[{ID:j.id,...v}]));j.sal=v;if(!j.via)metti(v);await carSalva(j);passo(.6);if(j.via){await carTogli(j);return}if(j.grande)return true}
+if(j.grande)try{const f=await carFile(j);if(f.size>3e7)throw 0;const t=await inTesto(f);await carInsisti(async()=>{if(j.via)return;
+if(j.orig){const s=(await api('leggi')).quadri.find(x=>x.ID===j.id),i=ell(s?.Foto).indexOf(j.foto),o=ell(s?.Originali)[i];if(o&&o!==j.foto)return metti({Originali:s.Originali})}
+j.orig=true;await carSalva(j);metti(await api('caricaOriginale',j.id,j.foto,nome,t,j.tipo))})}catch(e){if(!j.via&&e.message!=='Foto non trovata')toast('Una foto è salvata, ma ridotta a 2000 pixel: non sono riuscito a conservare l’originale.')}
+if(j.via)await carTogli(j)}
+async function carTogli(j){if(j.tolta)return;j.tolta=true;/* finché non è tolta, niente nuovi carichi sullo stesso quadro */const mio=!CA.vive.has(j.id);if(mio)CA.vive.add(j.id);
+try{await carSalva(j);const r=await api('togliFoto',j.id,j.foto),q=abQ(j.id);if(q)Object.assign(q,r);
+/* rimette com'erano stato ed etichette, se nel frattempo nessuno li ha cambiati */
+if(q&&j.sal){const v={};for(const k in j.sal)if((q[k]||'')===j.sal[k]||(q[k]||'')===(j.prima[k]||''))v[k]=j.prima[k];if(Object.keys(v).length){await api('salva','quadri',[{ID:j.id,...v}]);Object.assign(q,v)}}
+abScorda(j.h);mem('atelier',D);j.tenuta=false;await carFine(j)}catch(e){console.warn(e);j.tolta=false;j.tenuta=true;toast('Non sono riuscito a togliere la foto da un quadro. Ci riprovo alla prossima apertura.')}
+if(mio){CA.vive.delete(j.id);carGiro()}}
 function barra(){const e=$('#car'),k=CA.ko.length,rt=document.documentElement;clearTimeout(barT);if(!CA.su&&!k&&!CA.tot){e.hidden=true;rt.classList.remove('car');return}
-e.hidden=false;rt.classList.add('car');let p=CA.fatte;CA.attive.forEach(j=>p+=j.prog);p=CA.tot?Math.min(CA.su?99:100,Math.floor(p/CA.tot*100)):0;
-const t=CA.su?(navigator.onLine?'Caricamento di '+(CA.tot-CA.fatte)+' foto in corso, non chiudere l’app':'Connessione assente: riprendo appena torna'):k?(k===1?'1 foto non caricata':k+' foto non caricate'):'Tutte le foto sono caricate';
+e.hidden=false;rt.classList.add('car');const vivi=[...CA.attive,...CA.coda];let p=CA.fatte;vivi.forEach(j=>p+=j.prog||0);p=CA.tot?Math.min(CA.su?99:100,Math.floor(p/CA.tot*100)):0;
+const foto=vivi.filter(j=>!j.foto||!j.sal).length,t=CA.su?(!navigator.onLine?'Connessione assente: riprendo appena torna':foto?'Caricamento di '+foto+' foto in corso, non chiudere l’app':'Foto caricate. Conservo '+(vivi.length===1?'un originale':vivi.length+' originali')+' a piena risoluzione'):k?(k===1?'1 foto non caricata':k+' foto non caricate'):'Tutte le foto sono caricate';
 if($('#cart').textContent!==t)$('#cart').textContent=t;$('#carp').textContent=CA.su||!k?p+'%':'';$('#carb').style.width=p+'%';$('#carb').parentNode.setAttribute('aria-valuenow',p);$('#carr').hidden=CA.su||!k;rt.style.setProperty('--sopra',e.offsetHeight+'px');rt.style.setProperty('--car',e.offsetHeight+(scorri().id?$('nav').offsetHeight:0)+'px');
 if(!CA.su){CA.tot=CA.fatte=0;if(!k)barT=setTimeout(barra,4000)}}
+carRiprendi();
 
 /* quadernetto: una riga per quadro */
 function leggiRiga(r){let s=r.trim();if(!s)return null;const o={};let m=s.match(/^(?:n[.°]?\s*)?(\d{1,4}(?:\s?bis)?)(?=[\s.;,):-]|$)[\s.;,):-]*/i);if(m&&!/^(19|20)\d\d$/.test(m[1])){const q=s.slice(m[0].length);if(!(+m[1]<=12&&/^(19|20)\d\d\b/.test(q)&&/[\/.-]\s*$/.test(m[0]))){o.Numero=m[1];s=q}}
